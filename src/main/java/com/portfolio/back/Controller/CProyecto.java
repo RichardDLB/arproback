@@ -5,7 +5,8 @@ import com.portfolio.back.Entity.Proyecto;
 import com.portfolio.back.Security.Controller.Mensaje;
 import com.portfolio.back.Service.ServicioProyecto;
 import java.util.List;
-import org.apache.commons.lang3.StringUtils;
+import java.util.Optional;
+import javax.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,8 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/proyecto")
-@CrossOrigin(origins = {"https://arprofront.web.app","http://localhost:4200"})
-
+@CrossOrigin(origins = {"https://arprofront.web.app", "http://localhost:4200"})
 public class CProyecto {
 
     @Autowired
@@ -30,68 +30,68 @@ public class CProyecto {
 
     @GetMapping("/lista")
     public ResponseEntity<List<Proyecto>> list() {
-        List<Proyecto> list = sProyecto.list();
-        return new ResponseEntity(list, HttpStatus.OK);
-    }
-
-    @DeleteMapping("/delete/{id}")
-    public ResponseEntity<?> delete(@PathVariable("id") int idProyecto) {
-        if (!sProyecto.existsById(idProyecto)) {
-            return new ResponseEntity(new Mensaje("id no existe"), HttpStatus.NOT_FOUND);
-        }
-        sProyecto.delete(idProyecto);
-        return new ResponseEntity(new Mensaje("id eliminada"), HttpStatus.OK);
+        return ResponseEntity.ok(sProyecto.list());
     }
 
     @GetMapping("/detail/{id}")
-    public ResponseEntity<Proyecto> getById(@PathVariable("id") int idProyecto) {
-        if (!sProyecto.existsById(idProyecto)) {
-            return new ResponseEntity(new Mensaje("id no existe"), HttpStatus.NOT_FOUND);
+    public ResponseEntity<?> getById(@PathVariable("id") int idProyecto) {
+        Optional<Proyecto> opt = sProyecto.getOne(idProyecto);
+        if (opt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new Mensaje("El proyecto solicitado no existe"));
         }
-        Proyecto proyecto = sProyecto.getOne(idProyecto).get();
-        return new ResponseEntity(proyecto, HttpStatus.OK);
+        return ResponseEntity.ok(opt.get());
     }
 
     @PostMapping("/create")
-    public ResponseEntity<?> create(@RequestBody dtoProyecto dtoproyecto) {
-        if (StringUtils.isBlank(dtoproyecto.getNombreProyecto())) {
-            return new ResponseEntity(new Mensaje("El nombre es obligatorio"), HttpStatus.BAD_REQUEST);
+    public ResponseEntity<Mensaje> create(@Valid @RequestBody dtoProyecto dtoproyecto) {
+        String nombre = dtoproyecto.getNombreProyecto().trim();
+        if (sProyecto.existsByNombreProyecto(nombre)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(new Mensaje("El proyecto ya existe"));
         }
-        if (sProyecto.existsByNombreProyecto(dtoproyecto.getNombreProyecto())) {
-            return new ResponseEntity(new Mensaje("El proyecto ya existe"), HttpStatus.BAD_REQUEST);
-        }
-
-        Proyecto proyecto = new Proyecto(dtoproyecto.getNombreProyecto(), dtoproyecto.getDescripcionProyecto(), dtoproyecto.getImg1Proyecto(), dtoproyecto.getImg2Proyecto(), dtoproyecto.getImg3Proyecto());
+        Proyecto proyecto = new Proyecto(
+                nombre,
+                dtoproyecto.getDescripcionProyecto().trim(),
+                dtoproyecto.getImg1Proyecto().trim(),
+                dtoproyecto.getImg2Proyecto() != null ? dtoproyecto.getImg2Proyecto().trim() : "",
+                dtoproyecto.getImg3Proyecto() != null ? dtoproyecto.getImg3Proyecto().trim() : ""
+        );
         sProyecto.save(proyecto);
-
-        return new ResponseEntity(new Mensaje("Proyecto Agregado"), HttpStatus.OK);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new Mensaje("Proyecto agregado"));
     }
 
     @PutMapping("/update/{id}")
-    public ResponseEntity<?> update(@PathVariable("id") int idProyecto, @RequestBody dtoProyecto dtoproyecto) {
-        //Validamos si existe el ID
-        if (!sProyecto.existsById(idProyecto)) {
-            return new ResponseEntity(new Mensaje("id no existe"), HttpStatus.BAD_REQUEST);
+    public ResponseEntity<Mensaje> update(@PathVariable("id") int idProyecto, @Valid @RequestBody dtoProyecto dtoproyecto) {
+        Optional<Proyecto> opt = sProyecto.getOne(idProyecto);
+        if (opt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new Mensaje("El proyecto solicitado no existe"));
         }
-        //Compara nombre de experiencias
-        if (sProyecto.existsByNombreProyecto(dtoproyecto.getNombreProyecto()) && sProyecto.getByNombreProyecto(dtoproyecto.getNombreProyecto()).get().getIdProyecto() != idProyecto) {
-            return new ResponseEntity(new Mensaje("Ese proyecto ya existe"), HttpStatus.BAD_REQUEST);
+        String nombre = dtoproyecto.getNombreProyecto().trim();
+        Optional<Proyecto> existente = sProyecto.getByNombreProyecto(nombre);
+        if (existente.isPresent() && existente.get().getIdProyecto() != idProyecto) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(new Mensaje("Ese proyecto ya existe"));
         }
-        //No puede estar vacio
-        if (StringUtils.isBlank(dtoproyecto.getNombreProyecto())) {
-            return new ResponseEntity(new Mensaje("El nombre es obligatorio"), HttpStatus.BAD_REQUEST);
-        }
-
-        Proyecto proyecto = sProyecto.getOne(idProyecto).get();
-        proyecto.setNombreProyecto(dtoproyecto.getNombreProyecto());
-        proyecto.setDescripcionProyecto(dtoproyecto.getDescripcionProyecto());
-        proyecto.setImg1Proyecto(dtoproyecto.getImg1Proyecto());
-        proyecto.setImg2Proyecto(dtoproyecto.getImg2Proyecto());
-        proyecto.setImg3Proyecto(dtoproyecto.getImg3Proyecto());
-
+        Proyecto proyecto = opt.get();
+        proyecto.setNombreProyecto(nombre);
+        proyecto.setDescripcionProyecto(dtoproyecto.getDescripcionProyecto().trim());
+        proyecto.setImg1Proyecto(dtoproyecto.getImg1Proyecto().trim());
+        proyecto.setImg2Proyecto(dtoproyecto.getImg2Proyecto() != null ? dtoproyecto.getImg2Proyecto().trim() : "");
+        proyecto.setImg3Proyecto(dtoproyecto.getImg3Proyecto() != null ? dtoproyecto.getImg3Proyecto().trim() : "");
         sProyecto.save(proyecto);
-        return new ResponseEntity(new Mensaje("Proyecto actualizado"), HttpStatus.OK);
-
+        return ResponseEntity.ok(new Mensaje("Proyecto actualizado"));
     }
 
+    @DeleteMapping("/delete/{id}")
+    public ResponseEntity<Mensaje> delete(@PathVariable("id") int idProyecto) {
+        if (!sProyecto.existsById(idProyecto)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new Mensaje("El proyecto solicitado no existe"));
+        }
+        sProyecto.delete(idProyecto);
+        return ResponseEntity.ok(new Mensaje("Proyecto eliminado"));
+    }
 }

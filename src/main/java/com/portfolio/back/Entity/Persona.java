@@ -1,6 +1,7 @@
 
 package com.portfolio.back.Entity;
 
+import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
@@ -12,12 +13,19 @@ public class Persona {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int idPersona;
+    @Column(length = 120)
     private String nombrePersona;
+    @Column(length = 120)
     private String apellidoPersona;
+    @Column(length = 200)
     private String profesionPersona;
+    @Column(length = 500)
     private String imgBannerPersona;
+    @Column(length = 500)
     private String imgPerfilPersona;
+    @Column(length = 180)
     private String emailPersona;
+    @Column(length = 1000)
     private String texPrePersona;
 
     public Persona() {

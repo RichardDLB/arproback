@@ -1,27 +1,24 @@
 package com.portfolio.back.Dto;
 
+import javax.validation.constraints.Email;
 import javax.validation.constraints.NotBlank;
 
 public class dtoPersona {
 
-    @NotBlank
+    @NotBlank(message = "El nombre es obligatorio")
     private String nombrePersona;
-    @NotBlank
+    @NotBlank(message = "El apellido es obligatorio")
     private String apellidoPersona;
-    @NotBlank
-
+    @NotBlank(message = "La profesión es obligatoria")
     private String profesionPersona;
-    @NotBlank
-
+    @NotBlank(message = "La imagen de banner es obligatoria")
     private String imgBannerPersona;
-    @NotBlank
-
+    @NotBlank(message = "La imagen de perfil es obligatoria")
     private String imgPerfilPersona;
-    @NotBlank
-
+    @NotBlank(message = "El email es obligatorio")
+    @Email(message = "El email no tiene un formato válido")
     private String emailPersona;
-    @NotBlank
-
+    @NotBlank(message = "El texto de presentación es obligatorio")
     private String texPrePersona;
 
     public dtoPersona() {

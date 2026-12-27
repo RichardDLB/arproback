@@ -5,7 +5,8 @@ import com.portfolio.back.Entity.Experiencia;
 import com.portfolio.back.Security.Controller.Mensaje;
 import com.portfolio.back.Service.ServicioExperiencia;
 import java.util.List;
-import org.apache.commons.lang3.StringUtils;
+import java.util.Optional;
+import javax.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,7 +23,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/experiencia")
 @CrossOrigin(origins = {"https://arprofront.web.app", "http://localhost:4200"})
-
 public class CExperiencia {
 
     @Autowired
@@ -30,64 +30,59 @@ public class CExperiencia {
 
     @GetMapping("/lista")
     public ResponseEntity<List<Experiencia>> list() {
-        List<Experiencia> list = sExperiencia.list();
-        return new ResponseEntity(list, HttpStatus.OK);
-    }
-
-    @DeleteMapping("/delete/{id}")
-    public ResponseEntity<?> delete(@PathVariable("id") int idExperiencia) {
-        if (!sExperiencia.existsById(idExperiencia)) {
-            return new ResponseEntity(new Mensaje("id no existe"), HttpStatus.NOT_FOUND);
-        }
-        sExperiencia.delete(idExperiencia);
-        return new ResponseEntity(new Mensaje("id eliminada"), HttpStatus.OK);
+        return ResponseEntity.ok(sExperiencia.list());
     }
 
     @GetMapping("/detail/{id}")
-    public ResponseEntity<Experiencia> getById(@PathVariable("id") int idExperiencia) {
-        if (!sExperiencia.existsById(idExperiencia)) {
-            return new ResponseEntity(new Mensaje("id no existe"), HttpStatus.NOT_FOUND);
+    public ResponseEntity<?> getById(@PathVariable("id") int idExperiencia) {
+        Optional<Experiencia> opt = sExperiencia.getOne(idExperiencia);
+        if (opt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new Mensaje("La experiencia solicitada no existe"));
         }
-        Experiencia experiencia = sExperiencia.getOne(idExperiencia).get();
-        return new ResponseEntity(experiencia, HttpStatus.OK);
+        return ResponseEntity.ok(opt.get());
     }
 
     @PostMapping("/create")
-    public ResponseEntity<?> create(@RequestBody dtoExperiencia dtoexp) {
-        if (StringUtils.isBlank(dtoexp.getNombreExperiencia())) {
-            return new ResponseEntity(new Mensaje("El nombre es obligatorio"), HttpStatus.BAD_REQUEST);
+    public ResponseEntity<Mensaje> create(@Valid @RequestBody dtoExperiencia dtoexp) {
+        String nombre = dtoexp.getNombreExperiencia().trim();
+        if (sExperiencia.existsByNombreExperiencia(nombre)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(new Mensaje("La experiencia ya existe"));
         }
-        if (sExperiencia.existsByNombreExperiencia(dtoexp.getNombreExperiencia())) {
-            return new ResponseEntity(new Mensaje("La experiencia ya existe"), HttpStatus.BAD_REQUEST);
-        }
-
-        Experiencia experiencia = new Experiencia(dtoexp.getNombreExperiencia(), dtoexp.getDescripcionExperiencia());
+        Experiencia experiencia = new Experiencia(nombre, dtoexp.getDescripcionExperiencia().trim());
         sExperiencia.save(experiencia);
-
-        return new ResponseEntity(new Mensaje("Experiencia guardada"), HttpStatus.OK);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new Mensaje("Experiencia guardada"));
     }
 
     @PutMapping("/update/{id}")
-    public ResponseEntity<?> update(@PathVariable("id") int idExperiencia, @RequestBody dtoExperiencia dtoexp) {
-        //Validamos si existe el ID
-        if (!sExperiencia.existsById(idExperiencia)) {
-            return new ResponseEntity(new Mensaje("id no existe"), HttpStatus.BAD_REQUEST);
+    public ResponseEntity<Mensaje> update(@PathVariable("id") int idExperiencia, @Valid @RequestBody dtoExperiencia dtoexp) {
+        Optional<Experiencia> opt = sExperiencia.getOne(idExperiencia);
+        if (opt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new Mensaje("La experiencia solicitada no existe"));
         }
-        //Compara nombre de experiencias
-        if (sExperiencia.existsByNombreExperiencia(dtoexp.getNombreExperiencia()) && sExperiencia.getByNombreExperiencia(dtoexp.getNombreExperiencia()).get().getIdExperiencia() != idExperiencia) {
-            return new ResponseEntity(new Mensaje("Esa experiencia ya existe"), HttpStatus.BAD_REQUEST);
+        String nombre = dtoexp.getNombreExperiencia().trim();
+        Optional<Experiencia> existente = sExperiencia.getByNombreExperiencia(nombre);
+        if (existente.isPresent() && existente.get().getIdExperiencia() != idExperiencia) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(new Mensaje("Esa experiencia ya existe"));
         }
-        //No puede estar vacio
-        if (StringUtils.isBlank(dtoexp.getNombreExperiencia())) {
-            return new ResponseEntity(new Mensaje("El nombre es obligatorio"), HttpStatus.BAD_REQUEST);
-        }
-
-        Experiencia experiencia = sExperiencia.getOne(idExperiencia).get();
-        experiencia.setNombreExperiencia(dtoexp.getNombreExperiencia());
-        experiencia.setDescripcionExperiencia((dtoexp.getDescripcionExperiencia()));
-
+        Experiencia experiencia = opt.get();
+        experiencia.setNombreExperiencia(nombre);
+        experiencia.setDescripcionExperiencia(dtoexp.getDescripcionExperiencia().trim());
         sExperiencia.save(experiencia);
-        return new ResponseEntity(new Mensaje("Experiencia actualizada"), HttpStatus.OK);
+        return ResponseEntity.ok(new Mensaje("Experiencia actualizada"));
+    }
 
+    @DeleteMapping("/delete/{id}")
+    public ResponseEntity<Mensaje> delete(@PathVariable("id") int idExperiencia) {
+        if (!sExperiencia.existsById(idExperiencia)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new Mensaje("La experiencia solicitada no existe"));
+        }
+        sExperiencia.delete(idExperiencia);
+        return ResponseEntity.ok(new Mensaje("Experiencia eliminada"));
     }
 }

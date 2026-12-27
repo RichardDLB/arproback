@@ -5,7 +5,8 @@ import com.portfolio.back.Entity.Persona;
 import com.portfolio.back.Security.Controller.Mensaje;
 import com.portfolio.back.Service.ServicioPersona;
 import java.util.List;
-import org.apache.commons.lang3.StringUtils;
+import java.util.Optional;
+import javax.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,8 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/persona")
-@CrossOrigin(origins = {"https://arprofront.web.app","http://localhost:4200"})
-
+@CrossOrigin(origins = {"https://arprofront.web.app", "http://localhost:4200"})
 public class CPersona {
 
     @Autowired
@@ -30,71 +30,72 @@ public class CPersona {
 
     @GetMapping("/lista")
     public ResponseEntity<List<Persona>> list() {
-        List<Persona> list = sPersona.list();
-        return new ResponseEntity(list, HttpStatus.OK);
-    }
-
-    @DeleteMapping("/delete/{id}")
-    public ResponseEntity<?> delete(@PathVariable("id") int idPersona) {
-        if (!sPersona.existsById(idPersona)) {
-            return new ResponseEntity(new Mensaje("id no existe"), HttpStatus.NOT_FOUND);
-        }
-        sPersona.delete(idPersona);
-        return new ResponseEntity(new Mensaje("id eliminada"), HttpStatus.OK);
+        return ResponseEntity.ok(sPersona.list());
     }
 
     @GetMapping("/detail/{id}")
-    public ResponseEntity<Persona> getById(@PathVariable("id") int idPersona) {
-        if (!sPersona.existsById(idPersona)) {
-            return new ResponseEntity(new Mensaje("id no existe"), HttpStatus.NOT_FOUND);
+    public ResponseEntity<?> getById(@PathVariable("id") int idPersona) {
+        Optional<Persona> opt = sPersona.getOne(idPersona);
+        if (opt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new Mensaje("La persona solicitada no existe"));
         }
-        Persona persona = sPersona.getOne(idPersona).get();
-        return new ResponseEntity(persona, HttpStatus.OK);
+        return ResponseEntity.ok(opt.get());
     }
 
     @PostMapping("/create")
-    public ResponseEntity<?> create(@RequestBody dtoPersona dtopersona) {
-        if (StringUtils.isBlank(dtopersona.getNombrePersona())) {
-            return new ResponseEntity(new Mensaje("El nombre es obligatorio"), HttpStatus.BAD_REQUEST);
+    public ResponseEntity<Mensaje> create(@Valid @RequestBody dtoPersona dtopersona) {
+        String nombre = dtopersona.getNombrePersona().trim();
+        if (sPersona.existsByNombrePersona(nombre)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(new Mensaje("La persona ya existe"));
         }
-        if (sPersona.existsByNombrePersona(dtopersona.getNombrePersona())) {
-            return new ResponseEntity(new Mensaje("La persona ya existe"), HttpStatus.BAD_REQUEST);
-        }
-
-        Persona persona = new Persona(dtopersona.getNombrePersona(), dtopersona.getApellidoPersona(), dtopersona.getProfesionPersona(),
-                dtopersona.getImgBannerPersona(), dtopersona.getImgPerfilPersona(), dtopersona.getEmailPersona(),
-                dtopersona.getTexPrePersona());
+        Persona persona = new Persona(
+                nombre,
+                dtopersona.getApellidoPersona().trim(),
+                dtopersona.getProfesionPersona().trim(),
+                dtopersona.getImgBannerPersona().trim(),
+                dtopersona.getImgPerfilPersona().trim(),
+                dtopersona.getEmailPersona().trim(),
+                dtopersona.getTexPrePersona().trim()
+        );
         sPersona.save(persona);
-
-        return new ResponseEntity(new Mensaje("Persona agregada"), HttpStatus.OK);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new Mensaje("Persona agregada"));
     }
 
     @PutMapping("/update/{id}")
-    public ResponseEntity<?> update(@PathVariable("id") int idPersona, @RequestBody dtoPersona dtopersona) {
-        //Validamos si existe el ID
-        if (!sPersona.existsById(idPersona)) {
-            return new ResponseEntity(new Mensaje("id no existe"), HttpStatus.BAD_REQUEST);
+    public ResponseEntity<Mensaje> update(@PathVariable("id") int idPersona, @Valid @RequestBody dtoPersona dtopersona) {
+        Optional<Persona> opt = sPersona.getOne(idPersona);
+        if (opt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new Mensaje("La persona solicitada no existe"));
         }
-        //Compara nombre de experiencias
-        if (sPersona.existsByNombrePersona(dtopersona.getNombrePersona()) && sPersona.getByNombrePersona(dtopersona.getNombrePersona()).get().getIdPersona() != idPersona) {
-            return new ResponseEntity(new Mensaje("Esa experiencia ya existe"), HttpStatus.BAD_REQUEST);
+        String nombre = dtopersona.getNombrePersona().trim();
+        Optional<Persona> existente = sPersona.getByNombrePersona(nombre);
+        if (existente.isPresent() && existente.get().getIdPersona() != idPersona) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(new Mensaje("Esa persona ya existe"));
         }
-        //No puede estar vacio
-        if (StringUtils.isBlank(dtopersona.getNombrePersona())) {
-            return new ResponseEntity(new Mensaje("El nombre es obligatorio"), HttpStatus.BAD_REQUEST);
-        }
-
-        Persona persona = sPersona.getOne(idPersona).get();
-        persona.setNombrePersona(dtopersona.getNombrePersona());
-        persona.setApellidoPersona((dtopersona.getApellidoPersona()));
-        persona.setProfesionPersona((dtopersona.getProfesionPersona()));
-        persona.setImgBannerPersona((dtopersona.getImgBannerPersona()));
-        persona.setImgPerfilPersona((dtopersona.getImgPerfilPersona()));
-        persona.setEmailPersona((dtopersona.getEmailPersona()));
-        persona.setTexPrePersona((dtopersona.getTexPrePersona()));
-
+        Persona persona = opt.get();
+        persona.setNombrePersona(nombre);
+        persona.setApellidoPersona(dtopersona.getApellidoPersona().trim());
+        persona.setProfesionPersona(dtopersona.getProfesionPersona().trim());
+        persona.setImgBannerPersona(dtopersona.getImgBannerPersona().trim());
+        persona.setImgPerfilPersona(dtopersona.getImgPerfilPersona().trim());
+        persona.setEmailPersona(dtopersona.getEmailPersona().trim());
+        persona.setTexPrePersona(dtopersona.getTexPrePersona().trim());
         sPersona.save(persona);
-        return new ResponseEntity(new Mensaje("Experiencia actualizada"), HttpStatus.OK);
+        return ResponseEntity.ok(new Mensaje("Persona actualizada"));
+    }
 
+    @DeleteMapping("/delete/{id}")
+    public ResponseEntity<Mensaje> delete(@PathVariable("id") int idPersona) {
+        if (!sPersona.existsById(idPersona)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new Mensaje("La persona solicitada no existe"));
+        }
+        sPersona.delete(idPersona);
+        return ResponseEntity.ok(new Mensaje("Persona eliminada"));
     }
 }

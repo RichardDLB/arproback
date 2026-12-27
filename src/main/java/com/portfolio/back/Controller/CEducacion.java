@@ -1,7 +1,3 @@
-//En resumen, este controlador proporciona una API para realizar operaciones CRUD 
-//(crear, leer, actualizar y eliminar) en objetos "Educacion" dentro de un sistema
-//de gestión de portafolio.
-
 package com.portfolio.back.Controller;
 
 import com.portfolio.back.Dto.dtoEducacion;
@@ -9,7 +5,8 @@ import com.portfolio.back.Entity.Educacion;
 import com.portfolio.back.Security.Controller.Mensaje;
 import com.portfolio.back.Service.ServicioEducacion;
 import java.util.List;
-import org.apache.commons.lang3.StringUtils;
+import java.util.Optional;
+import javax.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -33,64 +30,59 @@ public class CEducacion {
 
     @GetMapping("/lista")
     public ResponseEntity<List<Educacion>> list() {
-        List<Educacion> list = sEducacion.list();
-        return new ResponseEntity(list, HttpStatus.OK);
-    }
-
-    @DeleteMapping("/delete/{id}")
-    public ResponseEntity<?> delete(@PathVariable("id") int idEducacion) {
-        if (!sEducacion.existsById(idEducacion)) {
-            return new ResponseEntity(new Mensaje("id no existe"), HttpStatus.NOT_FOUND);
-        }
-        sEducacion.delete(idEducacion);
-        return new ResponseEntity(new Mensaje("id eliminada"), HttpStatus.OK);
+        return ResponseEntity.ok(sEducacion.list());
     }
 
     @GetMapping("/detail/{id}")
-    public ResponseEntity<Educacion> getById(@PathVariable("id") int idEducacion) {
-        if (!sEducacion.existsById(idEducacion)) {
-            return new ResponseEntity(new Mensaje("id no existe"), HttpStatus.NOT_FOUND);
+    public ResponseEntity<?> getById(@PathVariable("id") int idEducacion) {
+        Optional<Educacion> opt = sEducacion.getOne(idEducacion);
+        if (opt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new Mensaje("La educación solicitada no existe"));
         }
-        Educacion educacion = sEducacion.getOne(idEducacion).get();
-        return new ResponseEntity(educacion, HttpStatus.OK);
+        return ResponseEntity.ok(opt.get());
     }
 
     @PostMapping("/create")
-    public ResponseEntity<?> create(@RequestBody dtoEducacion dtoedu) {
-        if (StringUtils.isBlank(dtoedu.getNombreEducacion())) {
-            return new ResponseEntity(new Mensaje("El nombre es obligatorio"), HttpStatus.BAD_REQUEST);
+    public ResponseEntity<Mensaje> create(@Valid @RequestBody dtoEducacion dtoedu) {
+        String nombre = dtoedu.getNombreEducacion().trim();
+        if (sEducacion.existsByNombreEducacion(nombre)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(new Mensaje("La educación ya existe"));
         }
-        if (sEducacion.existsByNombreEducacion(dtoedu.getNombreEducacion())) {
-            return new ResponseEntity(new Mensaje("La educacion ya existe"), HttpStatus.BAD_REQUEST);
-        }
-
-        Educacion educacion = new Educacion(dtoedu.getNombreEducacion(), dtoedu.getDescripcionEducacion());
+        Educacion educacion = new Educacion(nombre, dtoedu.getDescripcionEducacion().trim());
         sEducacion.save(educacion);
-
-        return new ResponseEntity(new Mensaje("Educacion agregada"), HttpStatus.OK);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new Mensaje("Educación agregada"));
     }
 
     @PutMapping("/update/{id}")
-    public ResponseEntity<?> update(@PathVariable("id") int idEducacion, @RequestBody dtoEducacion dtoedu) {
-        //Validamos si existe el ID
-        if (!sEducacion.existsById(idEducacion)) {
-            return new ResponseEntity(new Mensaje("id no existe"), HttpStatus.BAD_REQUEST);
+    public ResponseEntity<Mensaje> update(@PathVariable("id") int idEducacion, @Valid @RequestBody dtoEducacion dtoedu) {
+        Optional<Educacion> opt = sEducacion.getOne(idEducacion);
+        if (opt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new Mensaje("La educación solicitada no existe"));
         }
-        //Compara nombre de educacion
-        if (sEducacion.existsByNombreEducacion(dtoedu.getNombreEducacion()) && sEducacion.getByNombreEducacion(dtoedu.getNombreEducacion()).get().getIdEducacion() != idEducacion) {
-            return new ResponseEntity(new Mensaje("Esa educacion ya existe"), HttpStatus.BAD_REQUEST);
+        String nombre = dtoedu.getNombreEducacion().trim();
+        Optional<Educacion> existente = sEducacion.getByNombreEducacion(nombre);
+        if (existente.isPresent() && existente.get().getIdEducacion() != idEducacion) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(new Mensaje("Esa educación ya existe"));
         }
-        //No puede estar vacio
-        if (StringUtils.isBlank(dtoedu.getNombreEducacion())) {
-            return new ResponseEntity(new Mensaje("El nombre es obligatorio"), HttpStatus.BAD_REQUEST);
-        }
-
-        Educacion educacion = sEducacion.getOne(idEducacion).get();
-        educacion.setNombreEducacion(dtoedu.getNombreEducacion());
-        educacion.setDescripcionEducacion((dtoedu.getDescripcionEducacion()));
-
+        Educacion educacion = opt.get();
+        educacion.setNombreEducacion(nombre);
+        educacion.setDescripcionEducacion(dtoedu.getDescripcionEducacion().trim());
         sEducacion.save(educacion);
-        return new ResponseEntity(new Mensaje("Experiencia actualizada"), HttpStatus.OK);
+        return ResponseEntity.ok(new Mensaje("Educación actualizada"));
+    }
 
+    @DeleteMapping("/delete/{id}")
+    public ResponseEntity<Mensaje> delete(@PathVariable("id") int idEducacion) {
+        if (!sEducacion.existsById(idEducacion)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new Mensaje("La educación solicitada no existe"));
+        }
+        sEducacion.delete(idEducacion);
+        return ResponseEntity.ok(new Mensaje("Educación eliminada"));
     }
 }

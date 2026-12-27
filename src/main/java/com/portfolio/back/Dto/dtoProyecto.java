@@ -4,19 +4,17 @@ import javax.validation.constraints.NotBlank;
 
 public class dtoProyecto {
 
-    @NotBlank
+    @NotBlank(message = "El nombre del proyecto es obligatorio")
     private String nombreProyecto;
 
-    @NotBlank
+    @NotBlank(message = "La descripción del proyecto es obligatoria")
     private String descripcionProyecto;
 
-    @NotBlank
+    @NotBlank(message = "La imagen principal es obligatoria")
     private String img1Proyecto;
 
-    @NotBlank
     private String img2Proyecto;
 
-    @NotBlank
     private String img3Proyecto;
 
     public dtoProyecto() {

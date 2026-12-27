@@ -41,6 +41,8 @@ flowchart LR
 
 | Recurso | Método | Ruta | Acceso |
 | :--- | :---: | :--- | :---: |
+| **Salud** | `GET` | `/health` | Público |
+| **Swagger UI** | `GET` | `/swagger-ui.html`, `/v3/api-docs` | Público |
 | **Auth** | `POST` | `/auth/login` | Público |
 | **Auth** | `POST` | `/auth/nuevo` | `ROLE_ADMIN` |
 | **Persona** | `GET` | `/persona/lista`, `/persona/detail/{id}` | Público |
@@ -84,6 +86,12 @@ Copiá `.env.example` como `.env` para desarrollo local (o definilas en tu plata
 ```bash
 docker build -t arproback .
 docker run -p 8080:8080 --env-file .env arproback
+```
+
+### Cargar datos reales iniciales (MySQL 8)
+Luego del primer arranque (para que Hibernate cree/actualice las tablas y sus longitudes), ejecutá el script idempotente:
+```bash
+mysql -h <HOST> -u <USER> -p <DATABASE> < src/main/resources/data-seed-2026.sql
 ```
 
 ---
