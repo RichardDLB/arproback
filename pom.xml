@@ -12,9 +12,9 @@
     <artifactId>back</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>back</name>
-    <description>Demo project for Spring Boot</description>
+    <description>API REST de Portfolio Full-Stack — Argentina Programa (#YoProgramo)</description>
     <properties>
-        <java.version>1.8</java.version>
+        <java.version>17</java.version>
         <lombok.version>1.18.30</lombok.version>
     </properties>
     <dependencies>
