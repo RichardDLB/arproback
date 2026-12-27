@@ -5,6 +5,31 @@
 -- Idempotente: puede ejecutarse varias veces sin duplicar registros.
 -- =============================================================================
 
+-- 0. Ampliar columnas existentes (Hibernate ddl-auto=update NO modifica el largo de VARCHAR ya creados)
+ALTER TABLE persona
+    MODIFY nombre_persona VARCHAR(120),
+    MODIFY apellido_persona VARCHAR(120),
+    MODIFY profesion_persona VARCHAR(200),
+    MODIFY img_banner_persona VARCHAR(500),
+    MODIFY img_perfil_persona VARCHAR(500),
+    MODIFY email_persona VARCHAR(180),
+    MODIFY tex_pre_persona VARCHAR(1000);
+
+ALTER TABLE experiencia
+    MODIFY nombre_experiencia VARCHAR(200),
+    MODIFY descripcion_experiencia VARCHAR(1000);
+
+ALTER TABLE educacion
+    MODIFY nombre_educacion VARCHAR(200),
+    MODIFY descripcion_educacion VARCHAR(1000);
+
+ALTER TABLE proyecto
+    MODIFY nombre_proyecto VARCHAR(200),
+    MODIFY descripcion_proyecto VARCHAR(1000),
+    MODIFY img1proyecto VARCHAR(500),
+    MODIFY img2proyecto VARCHAR(500),
+    MODIFY img3proyecto VARCHAR(500);
+
 -- 1. PERSONA (Perfil principal)
 INSERT INTO persona (
     nombre_persona,
@@ -148,7 +173,7 @@ INSERT INTO habilidad (nombre_habilidad, porcentaje_habilidad)
 SELECT 'Comunicación & UX', '95' WHERE NOT EXISTS (SELECT 1 FROM habilidad WHERE nombre_habilidad = 'Comunicación & UX');
 
 -- 5. PROYECTOS
-INSERT INTO proyecto (nombre_proyecto, descripcion_proyecto, img1_proyecto, img2_proyecto, img3_proyecto)
+INSERT INTO proyecto (nombre_proyecto, descripcion_proyecto, img1proyecto, img2proyecto, img3proyecto)
 SELECT
     'Habilitación Inteligente (Innova Lab 2026)',
     'React 19, Vite, Tailwind CSS, MapLibre GL, Obelisco V2 y FastAPI. Seleccionado entre 12 de 30 equipos para el Demo Day (Auditorio Uspallata, GCBA). Demo: https://habilitacioninteligente.vercel.app/',
@@ -159,7 +184,7 @@ WHERE NOT EXISTS (
     SELECT 1 FROM proyecto WHERE nombre_proyecto = 'Habilitación Inteligente (Innova Lab 2026)'
 );
 
-INSERT INTO proyecto (nombre_proyecto, descripcion_proyecto, img1_proyecto, img2_proyecto, img3_proyecto)
+INSERT INTO proyecto (nombre_proyecto, descripcion_proyecto, img1proyecto, img2proyecto, img3proyecto)
 SELECT
     'TAR Aula (App de escritorio macOS)',
     'Electron 43, Node.js y SSH2. Control remoto centralizado para aulas de Macs en TUMO Núñez (equipo de 3 personas): silenciar, limpiar escritorios, abrir apps y reiniciar equipos.',
@@ -170,7 +195,7 @@ WHERE NOT EXISTS (
     SELECT 1 FROM proyecto WHERE nombre_proyecto = 'TAR Aula (App de escritorio macOS)'
 );
 
-INSERT INTO proyecto (nombre_proyecto, descripcion_proyecto, img1_proyecto, img2_proyecto, img3_proyecto)
+INSERT INTO proyecto (nombre_proyecto, descripcion_proyecto, img1proyecto, img2proyecto, img3proyecto)
 SELECT
     'ArCo Estudio Web',
     'HTML5, CSS3 modular, JS vanilla, SEO y Schema.org JSON-LD. Landing page comercial en producción para diseño web y comunicación. Demo: https://arcoestudioweb.com/',
@@ -181,7 +206,7 @@ WHERE NOT EXISTS (
     SELECT 1 FROM proyecto WHERE nombre_proyecto = 'ArCo Estudio Web'
 );
 
-INSERT INTO proyecto (nombre_proyecto, descripcion_proyecto, img1_proyecto, img2_proyecto, img3_proyecto)
+INSERT INTO proyecto (nombre_proyecto, descripcion_proyecto, img1proyecto, img2proyecto, img3proyecto)
 SELECT
     'API REST de Productos (Talento Tech)',
     'Node.js, Express, Firebase Firestore, JWT y bcryptjs. Arquitectura en capas con despliegue en Vercel. Repo: https://github.com/richarddlb/BackEnd-Node.js-Express-TalentoTech',
@@ -192,7 +217,7 @@ WHERE NOT EXISTS (
     SELECT 1 FROM proyecto WHERE nombre_proyecto = 'API REST de Productos (Talento Tech)'
 );
 
-INSERT INTO proyecto (nombre_proyecto, descripcion_proyecto, img1_proyecto, img2_proyecto, img3_proyecto)
+INSERT INTO proyecto (nombre_proyecto, descripcion_proyecto, img1proyecto, img2proyecto, img3proyecto)
 SELECT
     'E-commerce Web SPA (Talento Tech)',
     'React 19, Vite, React Router y Firebase. Tienda interactiva desplegada en GitHub Pages: https://richarddlb.github.io/Ecommerce-React-Js-Talento-Tech/',
@@ -203,7 +228,7 @@ WHERE NOT EXISTS (
     SELECT 1 FROM proyecto WHERE nombre_proyecto = 'E-commerce Web SPA (Talento Tech)'
 );
 
-INSERT INTO proyecto (nombre_proyecto, descripcion_proyecto, img1_proyecto, img2_proyecto, img3_proyecto)
+INSERT INTO proyecto (nombre_proyecto, descripcion_proyecto, img1proyecto, img2proyecto, img3proyecto)
 SELECT
     'Portfolio Interactivo estilo Terminal',
     'Angular 19, TypeScript, Angular Signals y CSS3 puro con sistema de ventanas interactivas. Demo: https://richarddlb.github.io/portfolio/',
